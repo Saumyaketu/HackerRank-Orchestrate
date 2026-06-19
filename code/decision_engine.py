@@ -4,10 +4,65 @@ def make_decision(row,
                   risk_analysis,
                   evidence_check):
 
+    all_risk_flags = []
+
+    all_risk_flags.extend(
+        image_analysis["risk_flags"]
+    )
+
+    all_risk_flags.extend(
+        risk_analysis["risk_flags"]
+    )
+
+    if len(all_risk_flags) == 0:
+        risk_flags = "none"
+    else:
+        risk_flags = ";".join(
+            list(set(all_risk_flags))
+        )
+
+    if not image_analysis["valid_image"]:
+
+        claim_status = "not_enough_information"
+
+        justification = (
+            "submitted image could not be validated"
+        )
+
+    elif evidence_check["evidence_standard_met"]:
+
+        claim_status = "supported"
+
+        justification = (
+            "image evidence passed validation checks"
+        )
+
+    else:
+
+        claim_status = "not_enough_information"
+
+        justification = (
+            evidence_check["reason"]
+        )
+
+    supporting_ids = image_analysis[
+        "supporting_image_ids"
+    ]
+
+    if len(supporting_ids) == 0:
+        supporting_ids = "none"
+    else:
+        supporting_ids = ";".join(
+            supporting_ids
+        )
+
     return {
         "user_id": row["user_id"],
+
         "image_paths": row["image_paths"],
+
         "user_claim": row["user_claim"],
+
         "claim_object": row["claim_object"],
 
         "evidence_standard_met":
@@ -16,7 +71,8 @@ def make_decision(row,
         "evidence_standard_met_reason":
             evidence_check["reason"],
 
-        "risk_flags": "none",
+        "risk_flags":
+            risk_flags,
 
         "issue_type":
             parsed_claim["issue_type"],
@@ -24,12 +80,14 @@ def make_decision(row,
         "object_part":
             parsed_claim["object_part"],
 
-        "claim_status": "not_enough_information",
+        "claim_status":
+            claim_status,
 
         "claim_status_justification":
-            "initial placeholder",
+            justification,
 
-        "supporting_image_ids": "none",
+        "supporting_image_ids":
+            supporting_ids,
 
         "valid_image":
             image_analysis["valid_image"],
