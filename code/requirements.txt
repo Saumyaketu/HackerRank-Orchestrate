@@ -1,0 +1,6 @@
+pandas
+numpy
+opencv-python
+pillow
+tqdm
+scikit-learn
