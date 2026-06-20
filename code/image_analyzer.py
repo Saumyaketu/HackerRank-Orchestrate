@@ -8,30 +8,58 @@ def get_image_id(path):
 
 
 def check_blur(image):
-
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-
-    variance = cv2.Laplacian(
-        gray,
-        cv2.CV_64F
-    ).var()
-
+    variance = cv2.Laplacian(gray, cv2.CV_64F).var()
     return variance < 100
 
 
 def check_brightness(image):
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    brightness = np.mean(gray)
+    return brightness < 40
+
+
+def compute_edge_density(image):
 
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-    brightness = np.mean(gray)
+    edges = cv2.Canny(
+        gray,
+        100,
+        200
+    )
 
-    return brightness < 40
+    edge_pixels = np.sum(edges > 0)
+
+    total_pixels = edges.shape[0] * edges.shape[1]
+
+    density = edge_pixels / total_pixels
+
+    return density
+
+
+def estimate_damage_visibility(image):
+
+    density = compute_edge_density(image)
+
+    # heuristic thresholds
+
+    if density < 0.01:
+        return False
+
+    return True
 
 
 def analyze_single_image(path):
 
+    BASE_DIR = os.path.dirname(
+        os.path.dirname(
+            os.path.abspath(__file__)
+        )
+    )
+
     full_path = os.path.join(
-        "..",
+        BASE_DIR,
         "dataset",
         path
     )
@@ -41,7 +69,8 @@ def analyze_single_image(path):
     if image is None:
         return {
             "valid": False,
-            "risk_flags": ["non_original_image"]
+            "risk_flags": ["non_original_image"],
+            "damage_visible": False
         }
 
     risk_flags = []
@@ -52,10 +81,19 @@ def analyze_single_image(path):
     if check_brightness(image):
         risk_flags.append("low_light_or_glare")
 
+    damage_visible = estimate_damage_visibility(
+        image
+    )
+
+    if not damage_visible:
+        risk_flags.append("damage_not_visible")
+
     return {
         "valid": True,
-        "risk_flags": risk_flags
+        "risk_flags": risk_flags,
+        "damage_visible": damage_visible
     }
+
 
 def analyze_images(image_paths):
 
@@ -66,6 +104,8 @@ def analyze_images(image_paths):
     supporting_ids = []
 
     valid_image = True
+
+    visible_damage_count = 0
 
     for path in paths:
 
@@ -82,14 +122,24 @@ def analyze_images(image_paths):
         if not result["valid"]:
             valid_image = False
 
+        if result["damage_visible"]:
+            visible_damage_count += 1
+
     severity = "unknown"
 
-    if len(overall_flags) == 0:
+    if visible_damage_count >= 2:
+        severity = "high"
+
+    elif visible_damage_count == 1:
         severity = "medium"
+
+    elif visible_damage_count == 0:
+        severity = "none"
 
     return {
         "valid_image": valid_image,
         "risk_flags": list(set(overall_flags)),
         "supporting_image_ids": supporting_ids,
-        "severity": severity
+        "severity": severity,
+        "damage_visible": visible_damage_count > 0
     }

@@ -6,6 +6,7 @@ from image_analyzer import analyze_images
 from risk_analyzer import analyze_user_history
 from evidence_validator import validate_evidence
 from decision_engine import make_decision
+from utils import detect_prompt_injection
 
 
 def load_data():
@@ -37,6 +38,19 @@ def process_claim(row, history_df, evidence_df):
         image_analysis=image_analysis,
         evidence_df=evidence_df
     )
+
+    injection_detected = detect_prompt_injection(
+        row["user_claim"]
+    )
+
+    if injection_detected:
+        risk_analysis["risk_flags"].append(
+            "text_instruction_present"
+        )
+
+        risk_analysis["risk_flags"].append(
+            "manual_review_required"
+        )
 
     result = make_decision(
         row=row,

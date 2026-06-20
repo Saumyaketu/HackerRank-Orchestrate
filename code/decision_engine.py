@@ -21,6 +21,8 @@ def make_decision(row,
             list(set(all_risk_flags))
         )
 
+    # ---------- decision logic ----------
+
     if not image_analysis["valid_image"]:
 
         claim_status = "not_enough_information"
@@ -29,21 +31,43 @@ def make_decision(row,
             "submitted image could not be validated"
         )
 
-    elif evidence_check["evidence_standard_met"]:
 
-        claim_status = "supported"
+    elif "damage_not_visible" in image_analysis["risk_flags"]:
+
+        claim_status = "contradicted"
 
         justification = (
-            "image evidence passed validation checks"
+            "claimed damage is not visually detectable in submitted images"
         )
 
-    else:
+
+    elif not evidence_check["evidence_standard_met"]:
 
         claim_status = "not_enough_information"
 
         justification = (
             evidence_check["reason"]
         )
+
+
+    elif image_analysis["damage_visible"]:
+
+        claim_status = "supported"
+
+        justification = (
+            "visible damage patterns detected in submitted images"
+        )
+
+
+    else:
+
+        claim_status = "not_enough_information"
+
+        justification = (
+            "insufficient visual evidence for claim verification"
+        )
+
+    # -----------------------------------
 
     supporting_ids = image_analysis[
         "supporting_image_ids"
